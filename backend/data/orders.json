@@ -1,0 +1,38 @@
+[
+  {
+    "_id": "ord_1791913028680",
+    "customerName": "Sarah Connor",
+    "mobileNumber": "9988776655",
+    "foodItem": "Broccoli Pie",
+    "price": 12.99,
+    "quantity": 3,
+    "totalAmount": 38.97,
+    "deliveryAddress": "Cyberdyne HQ",
+    "status": "Confirmed",
+    "createdAt": "2026-10-13T17:37:08.680Z"
+  },
+  {
+    "customerName": "Alice Johnson",
+    "mobileNumber": "9876543210",
+    "foodItem": "Broccoli Pie",
+    "price": 12.99,
+    "quantity": 2,
+    "totalAmount": 25.98,
+    "deliveryAddress": "42 Greenfield Lane, Apt 3B, New Delhi",
+    "status": "Delivered",
+    "_id": "ord_1",
+    "createdAt": "2026-10-13T17:34:30.189Z"
+  },
+  {
+    "customerName": "David Smith",
+    "mobileNumber": "9123456780",
+    "foodItem": "Eggplant Smoothie",
+    "price": 5.99,
+    "quantity": 1,
+    "totalAmount": 5.99,
+    "deliveryAddress": "15 Park Boulevard, Suite 102, Mumbai",
+    "status": "Preparing",
+    "_id": "ord_2",
+    "createdAt": "2026-10-13T17:34:30.189Z"
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "_id": "cust_1791913028681",
+    "name": "Sarah Connor",
+    "mobileNumber": "9988776655",
+    "deliveryAddress": "Cyberdyne HQ",
+    "totalOrders": 1,
+    "createdAt": "2026-10-13T17:37:08.681Z"
+  },
+  {
+    "name": "Alice Johnson",
+    "mobileNumber": "9876543210",
+    "deliveryAddress": "42 Greenfield Lane, Apt 3B, New Delhi",
+    "totalOrders": 3,
+    "_id": "cust_1",
+    "createdAt": "2026-10-13T17:34:30.188Z"
+  },
+  {
+    "name": "David Smith",
+    "mobileNumber": "9123456780",
+    "deliveryAddress": "15 Park Boulevard, Suite 102, Mumbai",
+    "totalOrders": 1,
+    "_id": "cust_2",
+    "createdAt": "2026-10-13T17:34:30.188Z"
+  }
+]
