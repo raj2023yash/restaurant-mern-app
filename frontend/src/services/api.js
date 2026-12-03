@@ -1,100 +1,140 @@
-const API_BASE = '/api';
+const rawBaseUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+export const API_BASE = rawBaseUrl
+  ? (rawBaseUrl.endsWith('/api') ? rawBaseUrl : `${rawBaseUrl}/api`)
+  : '/api';
+
+const TOKEN_KEY = 'wff_token';
+const USER_KEY = 'wff_user';
+
+export const authStorage = {
+  getToken: () => localStorage.getItem(TOKEN_KEY),
+  getUser: () => {
+    try {
+      const raw = localStorage.getItem(USER_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  },
+  saveSession: (user, token) => {
+    localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+  },
+  clearSession: () => {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+  }
+};
+
+function getHeaders(hasBody = false) {
+  const headers = {};
+  if (hasBody) headers['Content-Type'] = 'application/json';
+  const token = authStorage.getToken();
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  return headers;
+}
+
+async function request(path, options = {}) {
+  const hasBody = Boolean(options.body);
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: { ...getHeaders(hasBody), ...(options.headers || {}) }
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || `Request failed (${res.status})`);
+  }
+  return data;
+}
 
 export const api = {
-  // Menu Endpoints
+  // Auth Endpoints
+  async register(payload) {
+    return request('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async login(payload) {
+    return request('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async getMe() {
+    return request('/auth/me');
+  },
+
+  // Menu Endpoints (collection: menu_data)
   async getMenu() {
-    const res = await fetch(`${API_BASE}/menu`);
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Failed to fetch menu');
+    const data = await request('/menu');
     return data.data;
   },
 
   async createMenuItem(itemData) {
-    const res = await fetch(`${API_BASE}/menu`, {
+    const data = await request('/menu', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(itemData)
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Failed to create menu item');
     return data.data;
   },
 
   async updateMenuItem(id, itemData) {
-    const res = await fetch(`${API_BASE}/menu/${id}`, {
+    const data = await request(`/menu/${id}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(itemData)
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Failed to update menu item');
     return data.data;
   },
 
   async deleteMenuItem(id) {
-    const res = await fetch(`${API_BASE}/menu/${id}`, {
+    return request(`/menu/${id}`, {
       method: 'DELETE'
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Failed to delete menu item');
-    return data;
   },
 
   // Orders Endpoints
   async getOrders() {
-    const res = await fetch(`${API_BASE}/orders`);
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Failed to fetch orders');
+    const data = await request('/orders');
     return data.data;
   },
 
   async createOrder(orderData) {
-    const res = await fetch(`${API_BASE}/orders`, {
+    const data = await request('/orders', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(orderData)
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Failed to place order');
     return data.data;
   },
 
   async updateOrderStatus(id, status) {
-    const res = await fetch(`${API_BASE}/orders/${id}/status`, {
+    const data = await request(`/orders/${id}/status`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status })
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Failed to update order status');
     return data.data;
   },
 
   async deleteOrder(id) {
-    const res = await fetch(`${API_BASE}/orders/${id}`, {
+    return request(`/orders/${id}`, {
       method: 'DELETE'
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Failed to delete order');
-    return data;
   },
 
   // Customers Endpoints
   async getCustomers() {
-    const res = await fetch(`${API_BASE}/customers`);
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Failed to fetch customers');
+    const data = await request('/customers');
     return data.data;
   },
 
   // Health / Status
   async getStatus() {
-    const res = await fetch(`${API_BASE}/status`);
-    return await res.json();
+    return request('/status');
   },
 
   async resetDemo() {
-    const res = await fetch(`${API_BASE}/reset-demo`, { method: 'POST' });
-    return await res.json();
+    return request('/reset-demo', { method: 'POST' });
   }
 };

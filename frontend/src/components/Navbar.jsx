@@ -1,8 +1,8 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Utensils, Clock, ShoppingBag, Database, Home, PlusCircle } from 'lucide-react';
+import { Utensils, ShoppingBag, LogIn, LogOut, User } from 'lucide-react';
 
-export default function Navbar({ onOpenOrderModal, orderCount = 0 }) {
+export default function Navbar({ onOpenOrderModal, orderCount = 0, user = null, onLogout }) {
   const location = useLocation();
 
   const isActive = (path) => location.pathname === path;
@@ -40,7 +40,39 @@ export default function Navbar({ onOpenOrderModal, orderCount = 0 }) {
         </nav>
 
         <div className="nav-actions">
-          <button 
+          {user ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '6px 10px',
+                borderRadius: 6,
+                background: '#f1f5f9',
+                fontSize: '0.85rem',
+                fontWeight: 600,
+                color: 'var(--text-main)'
+              }}>
+                <User size={14} color="var(--primary)" />
+                {user.name}
+              </span>
+              <button
+                className="btn-secondary"
+                onClick={onLogout}
+                title="Sign out"
+                style={{ padding: '7px 10px' }}
+              >
+                <LogOut size={15} />
+              </button>
+            </div>
+          ) : (
+            <Link to="/auth" className="btn-secondary" style={{ padding: '7px 14px' }}>
+              <LogIn size={15} />
+              Login
+            </Link>
+          )}
+
+          <button
             className="btn-primary"
             onClick={() => onOpenOrderModal(null)}
           >

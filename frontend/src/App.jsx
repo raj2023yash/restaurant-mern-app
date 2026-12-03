@@ -9,11 +9,13 @@ import MenuPage from './pages/MenuPage';
 import HoursPage from './pages/HoursPage';
 import OrdersPage from './pages/OrdersPage';
 import AdminPage from './pages/AdminPage';
-import { api } from './services/api';
+import AuthPage from './pages/AuthPage';
+import { api, authStorage } from './services/api';
 
 export default function App() {
   const [menu, setMenu] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [user, setUser] = useState(() => authStorage.getUser());
   const [selectedFood, setSelectedFood] = useState(null);
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -39,11 +41,33 @@ export default function App() {
 
   useEffect(() => {
     loadData();
+    if (authStorage.getToken()) {
+      api.getMe()
+        .then((res) => {
+          if (res?.user) setUser(res.user);
+        })
+        .catch(() => {
+          authStorage.clearSession();
+          setUser(null);
+        });
+    }
   }, []);
 
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(''), 3500);
+  };
+
+  const handleAuthSuccess = (authUser, token) => {
+    authStorage.saveSession(authUser, token);
+    setUser(authUser);
+    showToast(`Welcome, ${authUser.name}!`);
+  };
+
+  const handleLogout = () => {
+    authStorage.clearSession();
+    setUser(null);
+    showToast('Signed out');
   };
 
   // Handler for opening the Order Modal
@@ -55,7 +79,6 @@ export default function App() {
   // Handler when an order is placed from the Order Modal
   const handleOrderPlaced = async (orderPayload) => {
     const created = await api.createOrder(orderPayload);
-    // Optimistically update orders list
     setOrders((prev) => [created, ...prev]);
     showToast(`Order for ${created.foodItem} placed successfully!`);
     return created;
@@ -65,7 +88,7 @@ export default function App() {
   const handleAddMenuItem = async (itemData) => {
     const newItem = await api.createMenuItem(itemData);
     setMenu((prev) => [newItem, ...prev]);
-    showToast(`Added "${newItem.name}" to menu!`);
+    showToast(`Added "${newItem.name}" to menu_data!`);
     return newItem;
   };
 
@@ -79,7 +102,7 @@ export default function App() {
 
   // Handler for updating order status (CRUD UPDATE)
   const handleUpdateOrderStatus = async (id, newStatus) => {
-    const updated = await api.updateOrderStatus(id, newStatus);
+    await api.updateOrderStatus(id, newStatus);
     setOrders((prev) => prev.map(o => (o._id || o.id) === id ? { ...o, status: newStatus } : o));
     showToast(`Order status updated to "${newStatus}"`);
   };
@@ -96,9 +119,11 @@ export default function App() {
     <BrowserRouter>
       <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
         {/* Navigation Bar */}
-        <Navbar 
-          onOpenOrderModal={handleOpenOrder} 
+        <Navbar
+          onOpenOrderModal={handleOpenOrder}
           orderCount={orders.filter(o => o.status !== 'Delivered' && o.status !== 'Cancelled').length}
+          user={user}
+          onLogout={handleLogout}
         />
 
         {/* Global Toast Notification */}
@@ -134,60 +159,58 @@ export default function App() {
             </div>
           ) : (
             <Routes>
-              {/* Landing Page (Banner + About Us + Menu + Working Hours) */}
-              <Route 
-                path="/" 
+              <Route
+                path="/"
                 element={
-                  <LandingPage 
-                    menu={menu} 
+                  <LandingPage
+                    menu={menu}
                     onOrder={handleOpenOrder}
                     onOpenAddModal={() => setIsAddModalOpen(true)}
                   />
-                } 
+                }
               />
 
-              {/* Dedicated Menu Page */}
-              <Route 
-                path="/menu" 
+              <Route
+                path="/menu"
                 element={
-                  <MenuPage 
-                    menu={menu} 
+                  <MenuPage
+                    menu={menu}
                     onOrder={handleOpenOrder}
                     onOpenAddModal={() => setIsAddModalOpen(true)}
                   />
-                } 
+                }
               />
 
-              {/* Dedicated Working Hours Page */}
-              <Route 
-                path="/hours" 
-                element={<HoursPage />} 
-              />
+              <Route path="/hours" element={<HoursPage />} />
 
-              {/* Live Orders Tracker Page */}
-              <Route 
-                path="/orders" 
+              <Route
+                path="/orders"
                 element={
-                  <OrdersPage 
+                  <OrdersPage
                     orders={orders}
                     onRefresh={loadData}
                     onUpdateStatus={handleUpdateOrderStatus}
                     onDeleteOrder={handleDeleteOrder}
                   />
-                } 
+                }
               />
 
-              {/* Admin & Database CRUD Demonstration Page */}
-              <Route 
-                path="/admin" 
+              <Route
+                path="/admin"
                 element={
-                  <AdminPage 
+                  <AdminPage
                     menu={menu}
                     orders={orders}
                     onDeleteMenuItem={handleDeleteMenuItem}
+                    onOpenAddModal={() => setIsAddModalOpen(true)}
                     onRefreshAll={loadData}
                   />
-                } 
+                }
+              />
+
+              <Route
+                path="/auth"
+                element={<AuthPage onAuthSuccess={handleAuthSuccess} />}
               />
             </Routes>
           )}

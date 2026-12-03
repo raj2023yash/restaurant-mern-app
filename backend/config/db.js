@@ -4,15 +4,16 @@ const path = require('path');
 const { initialMenuItems, initialCustomers, initialOrders } = require('../seed/seedData');
 
 let isMongoConnected = false;
+const defaultUri = 'mongodb://127.0.0.1:27017/food';
 let dbStatus = {
   mode: 'initializing',
-  uri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/restaurantDB',
-  databaseName: 'restaurantDB',
+  uri: process.env.MONGODB_URI || process.env.MONGO_URI || defaultUri,
+  databaseName: 'food',
   connected: false,
   message: 'Connecting to MongoDB...'
 };
 
-// Local storage backup path when MongoDB container is offline
+// Local storage backup path when MongoDB container/Atlas is offline
 const storageDir = path.join(__dirname, '..', 'data');
 if (!fs.existsSync(storageDir)) {
   fs.mkdirSync(storageDir, { recursive: true });
@@ -20,7 +21,7 @@ if (!fs.existsSync(storageDir)) {
 
 const getFilePath = (collection) => path.join(storageDir, `${collection}.json`);
 
-const readLocalData = (collection, fallback) => {
+const readLocalData = (collection, fallback = []) => {
   const filePath = getFilePath(collection);
   try {
     if (fs.existsSync(filePath)) {
@@ -30,7 +31,6 @@ const readLocalData = (collection, fallback) => {
   } catch (err) {
     console.error(`Error reading ${collection}.json:`, err.message);
   }
-  // Initialize with seed fallback
   fs.writeFileSync(filePath, JSON.stringify(fallback, null, 2));
   return fallback;
 };
@@ -44,33 +44,34 @@ const writeLocalData = (collection, data) => {
 };
 
 const connectDB = async () => {
-  const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/restaurantDB';
-  console.log(`[MongoDB] Attempting to connect to ${MONGO_URI}...`);
+  const MONGODB_URI = process.env.MONGODB_URI || process.env.MONGO_URI || defaultUri;
+  const maskedUri = MONGODB_URI.replace(/\/\/([^:]+):([^@]+)@/, '//$1:****@');
+  console.log(`[MongoDB] Attempting to connect to ${maskedUri}...`);
 
   try {
-    const conn = await mongoose.connect(MONGO_URI, {
-      serverSelectionTimeoutMS: 2500, // Quick timeout if Docker/daemon not started
+    const conn = await mongoose.connect(MONGODB_URI, {
+      serverSelectionTimeoutMS: 5000,
       autoIndex: true
     });
 
     isMongoConnected = true;
     dbStatus = {
-      mode: 'MongoDB (Live)',
-      uri: MONGO_URI,
-      databaseName: conn.connection.name || 'restaurantDB',
+      mode: MONGODB_URI.includes('mongodb+srv://') ? 'MongoDB Atlas (Live)' : 'MongoDB (Live)',
+      uri: maskedUri,
+      databaseName: conn.connection.name || 'food',
       connected: true,
       message: `Connected to MongoDB database: ${conn.connection.name}`
     };
     console.log(`[MongoDB] Successfully connected to database: ${conn.connection.name} on host: ${conn.connection.host}`);
 
-    // Seed menu if empty
+    // Seed menu_data, customers, and orders if empty
     const MenuItem = require('../models/MenuItem');
     const Customer = require('../models/Customer');
     const Order = require('../models/Order');
 
     const menuCount = await MenuItem.countDocuments();
     if (menuCount === 0) {
-      console.log('[MongoDB] Seeding initial menu items...');
+      console.log('[MongoDB] Seeding initial menu_data items...');
       await MenuItem.insertMany(initialMenuItems);
     }
 
@@ -85,22 +86,21 @@ const connectDB = async () => {
       console.log('[MongoDB] Seeding initial orders...');
       await Order.insertMany(initialOrders);
     }
-
   } catch (error) {
     isMongoConnected = false;
     dbStatus = {
-      mode: 'Embedded File Store (MongoDB Emulation)',
-      uri: MONGO_URI,
-      databaseName: 'restaurantDB',
+      mode: 'Embedded File Store (MongoDB Fallback)',
+      uri: maskedUri,
+      databaseName: 'food',
       connected: false,
-      message: 'MongoDB container not detected. Using high-availability JSON persistent engine for restaurantDB. To connect to Docker, run: docker compose up -d'
+      message: 'MongoDB instance not detected. Using local JSON persistence for food database. Set MONGODB_URI in .env to connect to local MongoDB or MongoDB Atlas.'
     };
     console.warn(`[MongoDB Notice] ${dbStatus.message}`);
 
-    // Initialize local seed if not present
     readLocalData('menu', initialMenuItems.map((item, i) => ({ ...item, _id: `menu_${i + 1}`, createdAt: new Date() })));
     readLocalData('customers', initialCustomers.map((c, i) => ({ ...c, _id: `cust_${i + 1}`, createdAt: new Date() })));
     readLocalData('orders', initialOrders.map((o, i) => ({ ...o, _id: `ord_${i + 1}`, createdAt: new Date() })));
+    readLocalData('users', []);
   }
 };
 

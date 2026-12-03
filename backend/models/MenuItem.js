@@ -30,7 +30,7 @@ const menuItemSchema = new mongoose.Schema({
   }
 }, {
   timestamps: true,
-  collection: 'menu' // Matches exact "menu" collection requested in Minor Project
+  collection: 'menu_data' // Matches requested "menu_data" collection inside "food" database
 });
 
 module.exports = mongoose.model('MenuItem', menuItemSchema);

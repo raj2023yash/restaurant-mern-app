@@ -1,0 +1,32 @@
+services:
+  # 1. Node.js + Express Backend Web Service on Render
+  - type: web
+    name: restaurant-mern-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false # Set to your MongoDB Atlas URI for the 'food' database
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        sync: false # Set to your deployed frontend URL (e.g., https://your-app.onrender.com or .vercel.app)
+
+  # 2. React + Vite Frontend Static Site on Render (optional if using Vercel/Netlify)
+  - type: web
+    name: restaurant-mern-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        sync: false # Set to your Render backend URL (e.g., https://restaurant-mern-backend.onrender.com)

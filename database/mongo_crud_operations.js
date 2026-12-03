@@ -1,27 +1,27 @@
 /**
  * Minor Project: Restaurant MERN Application
- * Database: restaurantDB
- * Collections: menu, customers, orders
+ * Database: food
+ * Collections: menu_data, customers, orders
  * Demonstrates complete CRUD Operations via mongosh
  */
 
-// Switch to restaurantDB
-db = db.getSiblingDB("restaurantDB");
+// Switch to food database
+db = db.getSiblingDB("food");
 print("\n=======================================================");
-print("=== Welcome to restaurantDB mongosh CRUD Demonstration ===");
+print("=== Welcome to food database mongosh CRUD Demonstration ===");
 print("=======================================================\n");
 
 // -------------------------------------------------------------------
 // 1. CREATE COLLECTIONS
 // -------------------------------------------------------------------
-print(">>> [STEP 1] Creating Collections: menu, customers, orders...");
-db.createCollection("menu");
+print(">>> [STEP 1] Creating Collections: menu_data, customers, orders...");
+db.createCollection("menu_data");
 db.createCollection("customers");
 db.createCollection("orders");
 print("Collections created successfully: " + db.getCollectionNames().join(", "));
 
 // Clear collections for clean demo run
-db.menu.deleteMany({});
+db.menu_data.deleteMany({});
 db.customers.deleteMany({});
 db.orders.deleteMany({});
 
@@ -30,8 +30,8 @@ db.orders.deleteMany({});
 // -------------------------------------------------------------------
 print("\n>>> [STEP 2] DEMONSTRATING CREATE (INSERT) OPERATIONS...");
 
-// Insert menu items
-const insertMenuResult = db.menu.insertMany([
+// Insert menu items into menu_data
+const insertMenuResult = db.menu_data.insertMany([
   {
     name: "Broccoli Pie",
     description: "A green pie with an earthy crust",
@@ -156,11 +156,11 @@ print("Inserted " + Object.keys(insertOrderResult.insertedIds).length + " order 
 // -------------------------------------------------------------------
 print("\n>>> [STEP 3] DEMONSTRATING READ (QUERY) OPERATIONS...");
 
-print("\n--- Finding all items in db.menu ---");
-db.menu.find({}, { name: 1, price: 1, category: 1, _id: 0 }).forEach(printjson);
+print("\n--- Finding all items in db.menu_data ---");
+db.menu_data.find({}, { name: 1, price: 1, category: 1, _id: 0 }).forEach(printjson);
 
 print("\n--- Finding menu items under $10 (price < 10) ---");
-db.menu.find({ price: { $lt: 10 } }, { name: 1, price: 1 }).forEach(printjson);
+db.menu_data.find({ price: { $lt: 10 } }, { name: 1, price: 1 }).forEach(printjson);
 
 print("\n--- Finding customer with mobile '9876543210' ---");
 printjson(db.customers.findOne({ mobileNumber: "9876543210" }));
@@ -174,7 +174,7 @@ db.orders.find({ status: "Confirmed" }, { customerName: 1, foodItem: 1, quantity
 print("\n>>> [STEP 4] DEMONSTRATING UPDATE OPERATIONS...");
 
 print("\n--- Updating price of 'Broccoli Pie' from $12.99 to $13.50 ---");
-const updateMenuRes = db.menu.updateOne(
+const updateMenuRes = db.menu_data.updateOne(
   { name: "Broccoli Pie" },
   { $set: { price: 13.50, updatedAt: new Date() } }
 );
@@ -199,9 +199,9 @@ print("Matched: " + updateCustRes.matchedCount + ", Modified: " + updateCustRes.
 // -------------------------------------------------------------------
 print("\n>>> [STEP 5] DEMONSTRATING DELETE OPERATIONS...");
 
-print("\n--- Deleting temporary test dish from db.menu ---");
-const delMenuRes = db.menu.deleteOne({ name: "Tempura Test Dish" });
-print("Deleted count in menu: " + delMenuRes.deletedCount);
+print("\n--- Deleting temporary test dish from db.menu_data ---");
+const delMenuRes = db.menu_data.deleteOne({ name: "Tempura Test Dish" });
+print("Deleted count in menu_data: " + delMenuRes.deletedCount);
 
 print("\n--- Deleting cancelled test order from db.orders ---");
 const delOrderRes = db.orders.deleteOne({ status: "Cancelled" });
@@ -224,5 +224,5 @@ const salesSummary = db.orders.aggregate([
 printjson(salesSummary);
 
 print("\n=======================================================");
-print("=== CRUD Demonstration Completed Successfully in restaurantDB ===");
+print("=== CRUD Demonstration Completed Successfully in food database ===");
 print("=======================================================\n");
